@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>إحصاءات NJ Scan</title>
+<link rel="icon" href="assets/icon.png">
+<style>
+@font-face{font-family:Cairo;src:url(assets/cairo.ttf);font-weight:100 900}
+:root{--bg:#07142B;--ink:#F4F7FD;--soft:#BFD0EA;--card:rgba(255,255,255,.07);--stroke:rgba(255,255,255,.14);--gold:#D4AF37;--cyan:#22D3EE}
+*{box-sizing:border-box}
+html{background:#07142B}
+body{margin:0;background:radial-gradient(120% 60% at 85% 0%,#123A73,#07142B 60%) fixed;color:var(--ink);font-family:Cairo,"Segoe UI",sans-serif;padding:16px}
+main{max-width:900px;margin:0 auto;display:grid;gap:14px}
+h1{margin:4px 0 0;font-size:24px}
+.sub{color:var(--soft);font-size:13px;margin:0}
+.card{background:var(--card);border:1px solid var(--stroke);border-radius:22px;padding:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi b{display:block;font-size:32px;font-variant-numeric:tabular-nums;color:#F1D27A}
+.kpi span{color:var(--soft);font-size:13px}
+h2{font-size:16px;margin:0 0 12px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:150px;direction:ltr}
+.bar{flex:1;background:var(--cyan);border-radius:6px 6px 2px 2px;min-height:2px;position:relative}
+.bar:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#fff;color:#07142B;font-size:11px;padding:3px 6px;border-radius:6px;white-space:nowrap}
+.axis{display:flex;justify-content:space-between;color:var(--soft);font-size:11px;direction:ltr;margin-top:6px}
+.row{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:14px}
+.row .l{width:110px;flex:none;direction:ltr;text-align:right}
+.row .t{flex:1;height:14px;background:var(--stroke);border-radius:8px;overflow:hidden}
+.row .f{height:100%;background:var(--gold);border-radius:8px}
+.row .n{width:56px;text-align:left;font-variant-numeric:tabular-nums}
+.note{font-size:12.5px;color:var(--soft);line-height:1.7}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>📊 إحصاءات NJ Scan</h1>
+    <p class="sub" id="upd">جارٍ التحميل…</p>
+  </div>
+  <div class="kpis">
+    <div class="card kpi"><b id="dl">–</b><span>تنزيلات من GitHub (كل الإصدارات)</span></div>
+    <div class="card kpi"><b id="inst">–</b><span>تثبيتات وافقت على العدّ</span></div>
+    <div class="card kpi"><b id="today">–</b><span>مستخدمون اليوم</span></div>
+    <div class="card kpi"><b id="month">–</b><span>مستخدمون هذا الشهر</span></div>
+  </div>
+  <div class="card"><h2>المستخدمون في آخر 30 يوماً</h2><div class="bars" id="bars"></div><div class="axis"><span id="a0"></span><span id="a1"></span></div></div>
+  <div class="card"><h2>التنزيلات حسب الإصدار</h2><div id="rel"></div></div>
+  <div class="card"><h2>اللغات هذا الشهر</h2><div id="langs"></div></div>
+  <div class="card"><h2>الإصدارات المستخدمة</h2><div id="vers"></div></div>
+  <p class="note">تتحدّث الصفحة تلقائياً كل 5 دقائق. أرقام GitHub تعدّ كل تنزيل لملف NJ-Scan.apk (من الموقع أو من داخل التطبيق). العدّاد المجهول لا يعمل إلا بعد موافقة المستخدم، ويعدّ كل جهاز مرة واحدة في اليوم/الشهر، ولا يرسل اسماً ولا رقم جهاز ولا أي محتوى.</p>
+</main>
+<script>
+const NS='njscan-nawras', API='https://abacus.jasoncameron.dev/get/'+NS+'/';
+const get=k=>fetch(API+k).then(r=>r.ok?r.json():{value:0}).then(j=>j.value||0).catch(()=>0);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate());
+const ym=d=>d.getUTCFullYear()+pad(d.getUTCMonth()+1);
+const fmt=n=>n.toLocaleString('de-DE');
+function rows(el,items){const max=Math.max(1,...items.map(i=>i[1]));el.innerHTML=items.length?items.map(([l,n])=>`<div class="row"><span class="l">${l}</span><span class="t"><span class="f" style="width:${n/max*100}%;display:block"></span></span><span class="n">${fmt(n)}</span></div>`).join(''):'<span class="note">لا بيانات بعد</span>'}
+async function load(){
+  const now=new Date();
+  let rel=[];
+  for(let p=1;p<=5;p++){let r=[];try{r=await fetch('https://api.github.com/repos/NawrasJessri/NJ-Scan-Releases/releases?per_page=100&page='+p).then(r=>r.json())}catch(e){}
+    if(!Array.isArray(r)||!r.length)break;rel=rel.concat(r);if(r.length<100)break}
+  const per=rel.map(x=>[x.tag_name.replace(/^v/,''),(x.assets||[]).filter(a=>a.name.endsWith('.apk')).reduce((s,a)=>s+a.download_count,0)]);
+  document.getElementById('dl').textContent=fmt(per.reduce((s,x)=>s+x[1],0));
+  rows(document.getElementById('rel'),per.slice(0,15));
+  const days=[...Array(30)].map((_,i)=>{const d=new Date(now);d.setUTCDate(d.getUTCDate()-29+i);return d});
+  const [inst,today,month,...dv]=await Promise.all([get('install'),get('d-'+ymd(now)),get('m-'+ym(now)),...days.map(d=>get('d-'+ymd(d)))]);
+  document.getElementById('inst').textContent=fmt(inst);document.getElementById('today').textContent=fmt(today);document.getElementById('month').textContent=fmt(month);
+  const mx=Math.max(1,...dv);document.getElementById('bars').innerHTML=dv.map((v,i)=>`<div class="bar" style="height:${v/mx*100}%" data-t="${pad(days[i].getUTCDate())}.${pad(days[i].getUTCMonth()+1)}: ${v}"></div>`).join('');
+  document.getElementById('a0').textContent=pad(days[0].getUTCDate())+'.'+pad(days[0].getUTCMonth()+1);document.getElementById('a1').textContent='اليوم';
+  const L=[['ar','العربية'],['de','Deutsch'],['en','English'],['uk','Українська'],['ru','Русский'],['tr','Türkçe'],['fa','فارسی'],['xx','?']];
+  const lv=await Promise.all(L.map(([k])=>get('l-'+k+'-'+ym(now))));
+  rows(document.getElementById('langs'),L.map((l,i)=>[l[1],lv[i]]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]));
+  const vv=await Promise.all(per.slice(0,10).map(([v])=>get('v-'+v).then(n=>[v,n])));
+  rows(document.getElementById('vers'),vv.filter(x=>x[1]>0));
+  document.getElementById('upd').textContent='آخر تحديث: '+now.toLocaleString('de-DE');
+}
+load();setInterval(load,5*60*1000);
+</script>
+</body>
+</html>
