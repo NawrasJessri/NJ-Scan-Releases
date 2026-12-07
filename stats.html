@@ -40,15 +40,17 @@ h2{font-size:16px;margin:0 0 12px}
   </div>
   <div class="kpis">
     <div class="card kpi"><b id="dl">–</b><span>تنزيلات من GitHub (كل الإصدارات)</span></div>
+    <div class="card kpi"><b id="pcdl">–</b><span>💻 تنزيلات برنامج الحاسوب NJ Scan PC</span></div>
     <div class="card kpi"><b id="inst">–</b><span>تثبيتات وافقت على العدّ</span></div>
     <div class="card kpi"><b id="today">–</b><span>مستخدمون اليوم</span></div>
     <div class="card kpi"><b id="month">–</b><span>مستخدمون هذا الشهر</span></div>
   </div>
   <div class="card"><h2>المستخدمون في آخر 30 يوماً</h2><div class="bars" id="bars"></div><div class="axis"><span id="a0"></span><span id="a1"></span></div></div>
   <div class="card"><h2>التنزيلات حسب الإصدار</h2><div id="rel"></div></div>
+  <div class="card"><h2>💻 تنزيلات برنامج الحاسوب حسب الإصدار</h2><div id="relpc"></div></div>
   <div class="card"><h2>اللغات هذا الشهر</h2><div id="langs"></div></div>
   <div class="card"><h2>الإصدارات المستخدمة</h2><div id="vers"></div></div>
-  <p class="note">تتحدّث الصفحة تلقائياً كل 5 دقائق. أرقام GitHub تعدّ كل تنزيل لملف NJ-Scan.apk (من الموقع أو من داخل التطبيق). العدّاد المجهول لا يعمل إلا بعد موافقة المستخدم، ويعدّ كل جهاز مرة واحدة في اليوم/الشهر، ولا يرسل اسماً ولا رقم جهاز ولا أي محتوى.</p>
+  <p class="note">تتحدّث الصفحة تلقائياً كل 5 دقائق. أرقام GitHub تعدّ كل تنزيل لملف NJ-Scan.apk (من الموقع أو من داخل التطبيق)، وتنزيلات برنامج الحاسوب NJ-Scan-PC.exe تُعدّ منفصلة. العدّاد المجهول لا يعمل إلا بعد موافقة المستخدم، ويعدّ كل جهاز مرة واحدة في اليوم/الشهر، ولا يرسل اسماً ولا رقم جهاز ولا أي محتوى.</p>
 </main>
 <script>
 const NS='njscan-nawras', API='https://abacus.jasoncameron.dev/get/'+NS+'/';
@@ -66,6 +68,9 @@ async function load(){
   const per=rel.map(x=>[x.tag_name.replace(/^v/,''),(x.assets||[]).filter(a=>a.name.endsWith('.apk')).reduce((s,a)=>s+a.download_count,0)]);
   document.getElementById('dl').textContent=fmt(per.reduce((s,x)=>s+x[1],0));
   rows(document.getElementById('rel'),per.slice(0,15));
+  const perPc=rel.map(x=>[x.tag_name.replace(/^v/,''),(x.assets||[]).filter(a=>a.name.endsWith('.exe')).reduce((s,a)=>s+a.download_count,0)]).filter((x,i)=>rel[i].assets.some(a=>a.name.endsWith('.exe')));
+  document.getElementById('pcdl').textContent=fmt(perPc.reduce((s,x)=>s+x[1],0));
+  rows(document.getElementById('relpc'),perPc.slice(0,15));
   const days=[...Array(30)].map((_,i)=>{const d=new Date(now);d.setUTCDate(d.getUTCDate()-29+i);return d});
   const [inst,today,month,...dv]=await Promise.all([get('install'),get('d-'+ymd(now)),get('m-'+ym(now)),...days.map(d=>get('d-'+ymd(d)))]);
   document.getElementById('inst').textContent=fmt(inst);document.getElementById('today').textContent=fmt(today);document.getElementById('month').textContent=fmt(month);
